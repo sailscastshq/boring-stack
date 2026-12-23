@@ -109,15 +109,8 @@ To launch the respective templates on StackBlitz, click on the 'Open in StackBli
 
 ## Sponsors
 
-If The Boring JavaScript Stack helps you ship, you can fund Kelvin's work on it through [FLOSSAfrica](https://flossafrica.com/m/dominuskelvin?p=boring-stack).
 
-You can also become a sponsor on [GitHub Sponsors](https://github.com/sponsors/DominusKelvin) and pick one of the tiers there.
-
-## Thanks
-
-You rock 🤘🏾
-
-<div align="right">
+<div align="left">
   <a href="https://neon.com">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/neon-logo-dark.svg">
@@ -126,3 +119,11 @@ You rock 🤘🏾
     Sponsored by Neon
   </a>
 </div>
+
+If The Boring JavaScript Stack helps you ship, you can fund Kelvin's work on it through [FLOSSAfrica](https://flossafrica.com/m/dominuskelvin?p=boring-stack).
+
+You can also become a sponsor on [GitHub Sponsors](https://github.com/sponsors/DominusKelvin) and pick one of the tiers there.
+
+## Thanks
+
+You rock 🤘🏾
