@@ -116,3 +116,13 @@ You can also become a sponsor on [GitHub Sponsors](https://github.com/sponsors/D
 ## Thanks
 
 You rock 🤘🏾
+
+<div align="right">
+  <a href="https://neon.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/neon-logo-dark.svg">
+      <img src=".github/neon-logo-light.svg" width="120" alt="Neon">
+    </picture><br>
+    Sponsored by Neon
+  </a>
+</div>
