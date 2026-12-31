@@ -185,14 +185,63 @@ sails.inertia.refreshOnce('loggedInUser')
 
 ### Flash Messages
 
-One-time messages that don't persist in browser history:
+Messages consumed from the session on the next rendered Inertia page:
 
 ```js
 sails.inertia.flash('success', 'Profile updated!')
 sails.inertia.flash({ error: 'Failed', field: 'email' })
 ```
 
-Access in your frontend via `page.props.flash`.
+To use Inertia's native one-time flash protocol in a modern Inertia client
+(verified with v2.3.14; also available in v3), opt in:
+
+```js
+// config/inertia.js
+module.exports.inertia = {
+  flashMode: 'native'
+}
+```
+
+The Sails action API stays the same. Native data travels in the page object's
+top-level `flash` field, **not** in `props.flash`. Inertia intentionally excludes
+this field from history and emits a dedicated flash event. Register one listener
+in your client entry point before creating the Inertia app, using the adapter
+for your framework:
+
+```js
+// @inertiajs/vue3, @inertiajs/react or @inertiajs/svelte
+import { router } from '@inertiajs/vue3'
+import { toast } from './components/ui/toast/toast.js'
+
+router.on('flash', ({ detail: { flash } }) => {
+  if (flash.success) {
+    toast({ type: 'success', title: 'Success', message: flash.success })
+  }
+  if (flash.error) {
+    toast({ type: 'error', title: 'Error', message: flash.error })
+  }
+})
+```
+
+Use your existing notification mapping for additional keys, arrays or custom
+toast objects. For React and Svelte, replace only the adapter import with
+`@inertiajs/react` or `@inertiajs/svelte`. Keep this listener client-only
+(not in an SSR server entry point) and registered once. If you register inside
+a long-lived component instead, dispose the returned unsubscribe callback on
+unmount and ensure it receives the initial page's flash event.
+
+**Migrating an existing app:** upgrade the client and adapter together, enable
+`flashMode: 'native'`, then replace the `usePage().props.flash` watcher or effect
+with the flash event. Do not listen to both paths or deduplicate on message
+text: two separate successful actions may legitimately emit the same message.
+Ordinary `sails.inertia.share('flash', ...)` props are not native flash; use
+`sails.inertia.flash()` for one-time notifications.
+
+The default `flashMode: 'legacy'` retains the previous `usePage().props.flash`
+contract for existing apps and older clients. Legacy flash is consumed on the
+server but can still be retained or replayed by the browser's partial prop
+merging and history restoration. Migrate to native mode to prevent that
+behavior. The native mode never duplicates the data into legacy props.
 
 ### Error Pages
 
@@ -567,6 +616,9 @@ module.exports.inertia = {
 
   // Asset version for cache busting (optional - auto-detected by default)
   // version: 'custom-version',
+
+  // Flash protocol: 'legacy' (default) or 'native' (opt in)
+  flashMode: 'legacy',
 
   // History encryption settings
   history: {

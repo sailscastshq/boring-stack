@@ -16,6 +16,8 @@ const { INERTIA, VERSION, LOCATION } = require('../lib/helpers/inertia-headers')
  * @param {Record<string, any>} [options.sharedProps]
  * @param {Record<string, any>} [options.locals]
  * @param {Record<string, any>} [options.ssr]
+ * @param {Record<string, any>} [options.flash]
+ * @param {'legacy'|'native'} [options.flashMode]
  * @returns {any}
  */
 function createRequest({
@@ -26,7 +28,9 @@ function createRequest({
   version = 'current-version',
   sharedProps = {},
   locals = {},
-  ssr
+  ssr,
+  flash = {},
+  flashMode = 'legacy'
 } = {}) {
   const normalizedHeaders = Object.fromEntries(
     Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value])
@@ -48,7 +52,8 @@ function createRequest({
         inertia: {
           rootView: 'app',
           version,
-          ssr
+          ssr,
+          flashMode
         }
       },
       inertia: {
@@ -68,7 +73,9 @@ function createRequest({
           return false
         },
         consumeFlash() {
-          return {}
+          const consumed = flash
+          flash = {}
+          return consumed
         }
       }
     }
@@ -141,6 +148,29 @@ function createResponse() {
 }
 
 describe('render', function () {
+  it('delivers native flash through both normal HTML and Inertia JSON page objects', async function () {
+    const flash = { success: 'Saved!' }
+    for (const headers of [{}, { [INERTIA]: 'true' }]) {
+      const req = createRequest({ headers, flash, flashMode: 'native' })
+      const res = createResponse()
+      await render(req, res, {
+        page: 'dashboard/index',
+        props: { title: 'Home' }
+      })
+      const page = headers[INERTIA] ? res.body : res.viewData.page
+      assert.deepEqual(page.flash, flash)
+      assert.deepEqual(page.props, { title: 'Home' })
+      const next = createResponse()
+      await render(req, next, {
+        page: 'dashboard/index',
+        props: { title: 'Home' }
+      })
+      const nextPage = headers[INERTIA] ? next.body : next.viewData.page
+      assert.equal(Object.hasOwn(nextPage, 'flash'), false)
+      assert.equal(Object.hasOwn(nextPage.props, 'flash'), false)
+    }
+  })
+
   it('returns a 409 location response on GET asset version mismatch', async function () {
     const req = createRequest({
       url: '/dashboard',
