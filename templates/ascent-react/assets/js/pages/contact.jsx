@@ -1,5 +1,4 @@
 import Spinner from '@/components/ui/spinner/Spinner.jsx'
-import Notifications from '@/components/Notifications.jsx'
 import { useEffect } from 'react'
 import { readContactDraft, saveContactDraft } from '@/lib/contact-draft'
 import { Head, useForm, Link } from '@inertiajs/react'
@@ -329,7 +328,6 @@ export default function Contact({ internalEmail }) {
           </div>
         </main>
       </>
-      <Notifications />
     </>
   )
 }

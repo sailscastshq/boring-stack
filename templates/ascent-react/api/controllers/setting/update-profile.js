@@ -44,6 +44,7 @@ module.exports = {
     const updatedData = {
       fullName
     }
+    const notifications = []
 
     if (avatar) {
       try {
@@ -94,10 +95,10 @@ module.exports = {
       updatedData.emailChangeCandidate = email
       updatedData.emailStatus = 'change-requested'
       const emailProofToken = sails.helpers.strings.random('url-friendly')
-      sails.inertia.flash(
-        'info',
-        'Please check your email to confirm the new address.'
-      )
+      notifications.push({
+        type: 'info',
+        message: 'Please check your email to confirm the new address.'
+      })
 
       await sails.helpers.mail.send.with({
         to: email,
@@ -114,7 +115,14 @@ module.exports = {
 
     // Refresh the cached loggedInUser data so the UI shows updated info
     sails.inertia.refreshOnce('loggedInUser')
-    sails.inertia.flash('success', 'Profile updated successfully!')
+    notifications.push({
+      type: 'success',
+      message: 'Profile updated successfully!'
+    })
+    sails.inertia.flash(
+      'toast',
+      notifications.length === 1 ? notifications[0] : notifications
+    )
 
     return '/settings/profile'
   }

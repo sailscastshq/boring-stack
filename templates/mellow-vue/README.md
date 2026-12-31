@@ -79,3 +79,26 @@ The September 2026 dependency refresh updates Sails, Nodemailer, and the framewo
 The `package.json` overrides keep `qs` on the patched 6.x line and `body-parser` on the patched 1.x line while upstream packages still pin older releases. The scoped `meow` override uses the patched CommonJS `trim-newlines` 3.x API for the development hook's CLI dependency.
 
 Revisit overrides when the upstream constraints include patched versions. Do not remove them based only on a successful install.
+
+## Native flash messages
+
+This starter uses inertia-sails 1.7.0 with native flash by default; there is no
+`flashMode` setting. A Sails action can send simple data or, preferably for
+application notifications, a structured toast:
+
+```js
+sails.inertia.flash('toast', {
+  type: 'success',
+  message: 'Profile updated!'
+})
+```
+
+An optional `title` can add useful context. Keep arbitrary flash data and
+validation errors separate from UI presentation. Flash is session-scoped and
+consumed on the next rendered page; two separate successful actions can
+legitimately produce the same notification. It is not a durable delivery
+queue or an exactly-once network guarantee.
+
+This minimal starter has no toast viewport. If you add notifications, register
+one `router.on('flash', ({ detail: { flash } }) => ...)` listener in the client
+entry before mounting. Do not watch ordinary `props.flash`.

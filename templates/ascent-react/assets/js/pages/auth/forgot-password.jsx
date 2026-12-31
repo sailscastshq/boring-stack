@@ -1,7 +1,6 @@
 import Input from '@/components/ui/input/Input.jsx'
 import ChevronLeft from '@/components/ui/icons/ChevronLeft.jsx'
 import Spinner from '@/components/ui/spinner/Spinner.jsx'
-import Notifications from '@/components/Notifications.jsx'
 import { Link, Head, useForm } from '@inertiajs/react'
 import { useMemo, useRef } from 'react'
 
@@ -161,7 +160,6 @@ export default function ForgotPassword() {
           </div>
         </div>
       </>
-      <Notifications />
     </>
   )
 }

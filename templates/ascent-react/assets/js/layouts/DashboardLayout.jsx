@@ -5,7 +5,6 @@ import Avatar from '@/components/ui/avatar/Avatar.jsx'
 import Button from '@/components/ui/button/Button.jsx'
 import Sheet from '@/components/ui/sheet/Sheet.jsx'
 import UserMenu from '@/components/UserMenu.jsx'
-import Notifications from '@/components/Notifications.jsx'
 import LayoutDashboard from '@/components/ui/icons/LayoutDashboard.jsx'
 import User from '@/components/ui/icons/User.jsx'
 import Users from '@/components/ui/icons/Users.jsx'
@@ -275,7 +274,6 @@ export default function DashboardLayout({
           </div>
         </main>
       </div>
-      <Notifications />
     </div>
   )
 }

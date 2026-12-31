@@ -87,7 +87,10 @@ module.exports = {
 
     // Refresh the cached team data so the UI shows updated info
     sails.inertia.refreshOnce(['teams', 'currentTeam'])
-    sails.inertia.flash('success', 'Team settings updated successfully.')
+    sails.inertia.flash('toast', {
+      type: 'success',
+      message: 'Team settings updated successfully.'
+    })
 
     return '/settings/team'
   }

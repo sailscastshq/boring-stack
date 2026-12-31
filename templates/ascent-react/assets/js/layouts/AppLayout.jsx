@@ -1,5 +1,4 @@
 import Input from '@/components/ui/input/Input.jsx'
-import Notifications from '@/components/Notifications.jsx'
 import { Link, usePage } from '@inertiajs/react'
 
 import Avatar from '@/components/ui/avatar/Avatar.jsx'
@@ -390,7 +389,6 @@ export default function AppLayout({ children }) {
           </div>
         </footer>
       </div>
-      <Notifications />
     </>
   )
 }

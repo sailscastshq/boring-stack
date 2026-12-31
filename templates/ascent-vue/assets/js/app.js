@@ -1,7 +1,10 @@
 import Notifications from '@/components/Notifications.vue'
 import { createApp, createSSRApp, h } from 'vue'
-import { createInertiaApp } from '@inertiajs/vue3'
+import { createInertiaApp, router } from '@inertiajs/vue3'
+import { showFlash } from '@/components/ui/toast/flash.js'
 import '~/css/app.css'
+
+router.on('flash', ({ detail: { flash } }) => showFlash(flash))
 
 createInertiaApp({
   setup({ el, App, props, plugin }) {
