@@ -4,7 +4,6 @@ import Link from '@/components/ui/icons/Link.jsx'
 import Clock from '@/components/ui/icons/Clock.jsx'
 import Building from '@/components/ui/icons/Building.jsx'
 import Users from '@/components/ui/icons/Users.jsx'
-import Notifications from '@/components/Notifications.jsx'
 import { Link as InertiaLink, Head, useForm } from '@inertiajs/react'
 import { useRef } from 'react'
 
@@ -190,7 +189,6 @@ export default function TeamInvite({ team, inviteToken, via, invite }) {
           </div>
         </div>
       </>
-      <Notifications />
     </>
   )
 }

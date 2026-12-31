@@ -170,3 +170,26 @@ The `package.json` overrides keep `qs` on the patched 6.x line and `body-parser`
 As of September 10, 2026, `npm audit` still reports findings inherited from `sails-hook-uploads` (`b64`/`hoek`), `sails-hook-content` (`showdown`), and `skipper-s3` (AWS SDK v2/`uuid`). Resolving these requires upstream fixes or tested replacements; npm's proposed downgrades do not establish compatibility. Track the remaining work in [#112](https://github.com/sailscastshq/boring-stack/issues/112).
 
 Revisit overrides when the upstream constraints include patched versions. Do not remove them based only on a successful install.
+
+## Native flash messages
+
+This starter uses inertia-sails 1.7.0 with native flash by default; there is no
+`flashMode` setting. A Sails action can send simple data or, preferably for
+application notifications, a structured toast:
+
+```js
+sails.inertia.flash('toast', {
+  type: 'success',
+  message: 'Profile updated!'
+})
+```
+
+An optional `title` can add useful context. Keep arbitrary flash data and
+validation errors separate from UI presentation. Flash is session-scoped and
+consumed on the next rendered page; two separate successful actions can
+legitimately produce the same notification. It is not a durable delivery
+queue or an exactly-once network guarantee.
+
+The client entry registers one native `router.on('flash')` listener before
+mounting. The persistent Klean toast viewport maps structured data and simple
+notification keys. Do not add a second listener to individual pages.

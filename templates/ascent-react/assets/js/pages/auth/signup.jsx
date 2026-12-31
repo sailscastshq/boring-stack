@@ -3,7 +3,6 @@ import Check from '@/components/ui/icons/Check.jsx'
 import ChevronLeft from '@/components/ui/icons/ChevronLeft.jsx'
 import Envelope from '@/components/ui/icons/Envelope.jsx'
 import Spinner from '@/components/ui/spinner/Spinner.jsx'
-import Notifications from '@/components/Notifications.jsx'
 import { Link, Head, useForm } from '@inertiajs/react'
 import { useMemo, useState, useEffect, useRef } from 'react'
 
@@ -608,7 +607,6 @@ export default function Signup() {
 
         {/* Toast notifications */}
       </>
-      <Notifications />
     </>
   )
 }

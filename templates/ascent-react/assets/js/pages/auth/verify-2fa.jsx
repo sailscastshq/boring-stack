@@ -1,5 +1,4 @@
 import Spinner from '@/components/ui/spinner/Spinner.jsx'
-import Notifications from '@/components/Notifications.jsx'
 import { useState, useRef } from 'react'
 import { Head, useForm, router, Link } from '@inertiajs/react'
 import InputOtp from '@/components/ui/input/Input.jsx'
@@ -310,7 +309,6 @@ export default function VerifyTwoFactor({ twoFactorMethods, userEmail }) {
           </div>
         </div>
       </>
-      <Notifications />
     </>
   )
 }

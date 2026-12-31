@@ -3,7 +3,6 @@ import ChevronLeft from '@/components/ui/icons/ChevronLeft.jsx'
 import Fingerprint from '@/components/ui/icons/Fingerprint.jsx'
 import Envelope from '@/components/ui/icons/Envelope.jsx'
 import Spinner from '@/components/ui/spinner/Spinner.jsx'
-import Notifications from '@/components/Notifications.jsx'
 import { Link, Head, useForm } from '@inertiajs/react'
 import { useState, useMemo, useEffect, useRef } from 'react'
 
@@ -550,7 +549,6 @@ export default function Login({ passkeyChallenge }) {
           </div>
         </div>
       </>
-      <Notifications />
     </>
   )
 }
