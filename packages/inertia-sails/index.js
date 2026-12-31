@@ -122,6 +122,7 @@ module.exports = function defineInertiaHook(sails) {
       inertia: {
         rootView: 'app',
         errorPage: 'error',
+        flashMode: 'legacy',
         errorStatuses: [403, 404, 500, 503],
         // Auto-version from Shipwright manifest for cache busting
         // Override in config/inertia.js if needed
@@ -463,8 +464,8 @@ module.exports = function defineInertiaHook(sails) {
 
     /**
      * Flash data to the next Inertia response.
-     * Unlike regular props, flash data is NOT persisted in browser history.
-     * This prevents "phantom" toasts/notifications when users navigate back.
+     * With flashMode: 'native', the Inertia client excludes it from browser history.
+     * Legacy mode retains props.flash for backwards compatibility.
      * Flash data is stored in the session so it persists across redirects.
      * @docs https://docs.sailscasts.com/boring-stack/flash
      * @param {string|Record<string, any>} key - The key or an object of key-value pairs

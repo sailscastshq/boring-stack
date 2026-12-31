@@ -25,6 +25,7 @@ function createRequest({
   encryptHistory = false,
   preserveFragment = false,
   flash = {},
+  flashMode = 'legacy',
   headers = {},
   version = 'test-version',
   url = '/dashboard'
@@ -45,7 +46,8 @@ function createRequest({
     _sails: {
       config: {
         inertia: {
-          version
+          version,
+          flashMode
         }
       },
       inertia: {
@@ -71,6 +73,75 @@ function createRequest({
 }
 
 describe('buildPageObject', function () {
+  it('retains the existing legacy props.flash contract by default', async function () {
+    const flash = { success: 'Saved!' }
+    const req = createRequest({ flash })
+    const page = await buildPageObject(req, 'dashboard/index', {
+      title: 'Home'
+    })
+    assert.deepEqual(page.props.flash, flash)
+    assert.equal(page.props.title, 'Home')
+    assert.equal(hasOwn(page, 'flash'), false)
+  })
+
+  it('consumes native flash once and never puts it in ordinary props', async function () {
+    const flash = { success: 'Saved!', toast: { message: 'Done' } }
+    const req = createRequest({ flash, flashMode: 'native' })
+    /** @type {Record<string, any>} */
+    let pending = flash
+    let calls = 0
+    req._sails.inertia.consumeFlash = () => {
+      calls += 1
+      const value = pending
+      pending = {}
+      return value
+    }
+    const page = await buildPageObject(req, 'dashboard/index', {
+      title: 'Home'
+    })
+    const next = await buildPageObject(req, 'dashboard/index', {
+      title: 'Home'
+    })
+    assert.deepEqual(page.flash, flash)
+    assert.deepEqual(page.props, { title: 'Home' })
+    assert.equal(hasOwn(next, 'flash'), false)
+    assert.equal(hasOwn(next.props, 'flash'), false)
+    assert.equal(calls, 2)
+  })
+
+  it('delivers native flash outside the partial prop selection without duplicate transport', async function () {
+    const flash = { success: 'Saved!' }
+    const req = createRequest({
+      flash,
+      flashMode: 'native',
+      headers: {
+        [INERTIA]: 'true',
+        [PARTIAL_COMPONENT]: 'dashboard/index',
+        [PARTIAL_DATA]: 'stats'
+      }
+    })
+    const page = await buildPageObject(req, 'dashboard/index', {
+      stats: 42,
+      title: 'Home'
+    })
+    assert.deepEqual(page.flash, flash)
+    assert.deepEqual(page.props, { stats: 42 })
+    const empty = await buildPageObject(
+      createRequest({
+        flashMode: 'native',
+        headers: {
+          [INERTIA]: 'true',
+          [PARTIAL_COMPONENT]: 'dashboard/index',
+          [PARTIAL_DATA]: 'stats'
+        }
+      }),
+      'dashboard/index',
+      { stats: 43 }
+    )
+    assert.deepEqual(empty.props, { stats: 43 })
+    assert.equal(hasOwn(empty, 'flash'), false)
+  })
+
   it('omits false history flags from the page object', async function () {
     const req = createRequest()
     const page = await buildPageObject(req, 'dashboard/index', {})

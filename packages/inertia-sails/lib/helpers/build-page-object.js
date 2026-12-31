@@ -192,12 +192,17 @@ module.exports = async function buildPageObject(req, component, pageProps) {
     page.sharedProps = sharedPropKeys
   }
 
-  // Consume flash data from session and add to props
-  // Flash data is included in props.flash so it's accessible via usePage().props.flash
-  // Note: Unlike regular props, flash data should NOT be persisted in browser history
+  // Native Inertia flash is separate from ordinary props. The client excludes
+  // this field from history and emits a dedicated flash event. Do not send it
+  // twice: existing apps can retain the legacy props.flash contract until they
+  // migrate their notification consumers.
   const flash = sails.inertia.consumeFlash(req)
   if (Object.keys(flash).length > 0) {
-    page.props.flash = flash
+    if (sails.config.inertia.flashMode === 'native') {
+      page.flash = flash
+    } else {
+      page.props.flash = flash
+    }
   }
 
   requestContext.observeDevTools('pageRendered', page)
