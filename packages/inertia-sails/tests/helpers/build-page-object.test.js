@@ -25,7 +25,6 @@ function createRequest({
   encryptHistory = false,
   preserveFragment = false,
   flash = {},
-  flashMode = 'legacy',
   headers = {},
   version = 'test-version',
   url = '/dashboard'
@@ -46,8 +45,7 @@ function createRequest({
     _sails: {
       config: {
         inertia: {
-          version,
-          flashMode
+          version
         }
       },
       inertia: {
@@ -73,20 +71,20 @@ function createRequest({
 }
 
 describe('buildPageObject', function () {
-  it('retains the existing legacy props.flash contract by default', async function () {
+  it('uses native flash without any adapter configuration', async function () {
     const flash = { success: 'Saved!' }
     const req = createRequest({ flash })
     const page = await buildPageObject(req, 'dashboard/index', {
       title: 'Home'
     })
-    assert.deepEqual(page.props.flash, flash)
-    assert.equal(page.props.title, 'Home')
-    assert.equal(hasOwn(page, 'flash'), false)
+    assert.deepEqual(page.flash, flash)
+    assert.deepEqual(page.props, { title: 'Home' })
+    assert.equal(hasOwn(page.props, 'flash'), false)
   })
 
   it('consumes native flash once and never puts it in ordinary props', async function () {
     const flash = { success: 'Saved!', toast: { message: 'Done' } }
-    const req = createRequest({ flash, flashMode: 'native' })
+    const req = createRequest({ flash })
     /** @type {Record<string, any>} */
     let pending = flash
     let calls = 0
@@ -113,7 +111,6 @@ describe('buildPageObject', function () {
     const flash = { success: 'Saved!' }
     const req = createRequest({
       flash,
-      flashMode: 'native',
       headers: {
         [INERTIA]: 'true',
         [PARTIAL_COMPONENT]: 'dashboard/index',
@@ -128,7 +125,6 @@ describe('buildPageObject', function () {
     assert.deepEqual(page.props, { stats: 42 })
     const empty = await buildPageObject(
       createRequest({
-        flashMode: 'native',
         headers: {
           [INERTIA]: 'true',
           [PARTIAL_COMPONENT]: 'dashboard/index',

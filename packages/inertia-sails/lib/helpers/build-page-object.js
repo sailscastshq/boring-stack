@@ -13,7 +13,7 @@ const requestContext = require('./request-context')
  * @property {() => boolean} shouldClearHistory
  * @property {() => boolean} shouldEncryptHistory
  * @property {(req: BuildPageObjectRequest) => boolean} consumePreserveFragment
- * @property {(req: BuildPageObjectRequest) => Object.<string, *>} consumeFlash
+ * @property {(req: BuildPageObjectRequest) => import('../types').InertiaFlash} consumeFlash
  */
 
 /**
@@ -48,7 +48,7 @@ const requestContext = require('./request-context')
  * @property {string[]} [rescuedProps] - Deferred props rescued after callback failures
  * @property {Object.<string, *>} [onceProps] - Once-prop metadata
  * @property {Object.<string, *>} [scrollProps] - Scroll props for InfiniteScroll component
- * @property {Object.<string, *>} [flash] - Flash data (not persisted in history)
+ * @property {import('../types').InertiaFlash} [flash] - Native flash data (not persisted in history)
  */
 
 /**
@@ -192,17 +192,11 @@ module.exports = async function buildPageObject(req, component, pageProps) {
     page.sharedProps = sharedPropKeys
   }
 
-  // Native Inertia flash is separate from ordinary props. The client excludes
-  // this field from history and emits a dedicated flash event. Do not send it
-  // twice: existing apps can retain the legacy props.flash contract until they
-  // migrate their notification consumers.
+  // Native flash is separate from ordinary props. The Inertia client removes
+  // this field from browser history and dispatches its one-time flash event.
   const flash = sails.inertia.consumeFlash(req)
   if (Object.keys(flash).length > 0) {
-    if (sails.config.inertia.flashMode === 'native') {
-      page.flash = flash
-    } else {
-      page.props.flash = flash
-    }
+    page.flash = flash
   }
 
   requestContext.observeDevTools('pageRendered', page)

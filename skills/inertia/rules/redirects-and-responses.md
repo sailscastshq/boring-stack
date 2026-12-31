@@ -111,7 +111,7 @@ sails.inertia.flash('success', 'Profile updated!')
 return '/settings/profile'
 ```
 
-On the frontend, flash messages are available via `usePage().props.flash`.
+With inertia-sails 1.7.0, flash data is delivered through the native one-time `router.on('flash', ({ detail: { flash } }) => ...)` event. Register it once in the client entry before creating the app.
 
 ## Redirecting After Validation Errors
 

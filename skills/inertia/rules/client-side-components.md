@@ -142,7 +142,6 @@ import { usePage } from '@inertiajs/react'
 export default function AppLayout({ children }) {
   const { url, props } = usePage()
   const loggedInUser = props.loggedInUser
-  const flash = props.flash
   const errors = props.errors
 
   return (

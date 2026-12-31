@@ -17,7 +17,6 @@ const { INERTIA, VERSION, LOCATION } = require('../lib/helpers/inertia-headers')
  * @param {Record<string, any>} [options.locals]
  * @param {Record<string, any>} [options.ssr]
  * @param {Record<string, any>} [options.flash]
- * @param {'legacy'|'native'} [options.flashMode]
  * @returns {any}
  */
 function createRequest({
@@ -29,8 +28,7 @@ function createRequest({
   sharedProps = {},
   locals = {},
   ssr,
-  flash = {},
-  flashMode = 'legacy'
+  flash = {}
 } = {}) {
   const normalizedHeaders = Object.fromEntries(
     Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value])
@@ -52,8 +50,7 @@ function createRequest({
         inertia: {
           rootView: 'app',
           version,
-          ssr,
-          flashMode
+          ssr
         }
       },
       inertia: {
@@ -151,7 +148,7 @@ describe('render', function () {
   it('delivers native flash through both normal HTML and Inertia JSON page objects', async function () {
     const flash = { success: 'Saved!' }
     for (const headers of [{}, { [INERTIA]: 'true' }]) {
-      const req = createRequest({ headers, flash, flashMode: 'native' })
+      const req = createRequest({ headers, flash })
       const res = createResponse()
       await render(req, res, {
         page: 'dashboard/index',
@@ -175,6 +172,7 @@ describe('render', function () {
     const req = createRequest({
       url: '/dashboard',
       query: { tab: 'billing' },
+      flash: { success: 'Saved!' },
       headers: {
         [INERTIA]: 'true',
         [VERSION]: 'old-version'
@@ -198,6 +196,18 @@ describe('render', function () {
     assert.equal(res.headers.Vary, 'X-Inertia')
     assert.equal(res.headers[LOCATION], '/dashboard?tab=billing')
     assert.equal(resolvedProps, false)
+
+    // The 409 returns before page construction consumes session flash.
+    // The following full page visit still receives it exactly once.
+    req.get = () => undefined
+    const next = createResponse()
+    await render(req, next, { page: 'dashboard/index', props: {} })
+    assert.deepEqual(next.viewData.page.flash, { success: 'Saved!' })
+    assert.equal(Object.hasOwn(next.viewData.page.props, 'flash'), false)
+
+    const after = createResponse()
+    await render(req, after, { page: 'dashboard/index', props: {} })
+    assert.equal(Object.hasOwn(after.viewData.page, 'flash'), false)
   })
 
   it('does not return a 409 location response for non-GET mismatches', async function () {
@@ -257,7 +267,8 @@ describe('render', function () {
         enabled: true,
         bundle,
         pages: false
-      }
+      },
+      flash: { success: 'Saved!' }
     })
     const res = createResponse()
 
@@ -273,6 +284,15 @@ describe('render', function () {
     assert.deepEqual(res.viewData.ssr.head, ['<title>dashboard/index</title>'])
     assert.match(res.viewData.ssr.body, /data-server-rendered="true"/)
     assert.match(res.viewData.ssr.body, /Rendered on the server/)
+    assert.deepEqual(res.viewData.page.flash, { success: 'Saved!' })
+    assert.equal(Object.hasOwn(res.viewData.page.props, 'flash'), false)
+    const serializedPage = res.viewData.ssr.body.match(
+      /<script[^>]*data-page="app"[^>]*>(.*?)<\/script>/
+    )
+    assert.ok(serializedPage)
+    assert.deepEqual(JSON.parse(serializedPage[1]).flash, {
+      success: 'Saved!'
+    })
   })
 
   it('supports page selectors for SSR', async function () {

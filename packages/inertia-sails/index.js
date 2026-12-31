@@ -12,6 +12,7 @@
  * @typedef {import('./lib/types').InertiaRequest} Request
  * @typedef {import('./lib/types').InertiaResponse} Response
  * @typedef {import('./lib/types').InertiaProps} InertiaProps
+ * @typedef {import('./lib/types').InertiaFlash} InertiaFlash
  * @typedef {import('./lib/types').SailsLike} SailsLike
  * @typedef {import('./lib/types').PropCallback} PropCallback
  * @typedef {import('./lib/types').BadRequestData} BadRequestData
@@ -122,7 +123,6 @@ module.exports = function defineInertiaHook(sails) {
       inertia: {
         rootView: 'app',
         errorPage: 'error',
-        flashMode: 'legacy',
         errorStatuses: [403, 404, 500, 503],
         // Auto-version from Shipwright manifest for cache busting
         // Override in config/inertia.js if needed
@@ -464,11 +464,10 @@ module.exports = function defineInertiaHook(sails) {
 
     /**
      * Flash data to the next Inertia response.
-     * With flashMode: 'native', the Inertia client excludes it from browser history.
-     * Legacy mode retains props.flash for backwards compatibility.
+     * Native flash is separate from ordinary props and excluded from client history.
      * Flash data is stored in the session so it persists across redirects.
      * @docs https://docs.sailscasts.com/boring-stack/flash
-     * @param {string|Record<string, any>} key - The key or an object of key-value pairs
+     * @param {string|InertiaFlash} key - The key or an object of key-value pairs
      * @param {*} [value] - The value (if key is a string)
      * @returns {Object} - The hook instance for chaining
      * @example
@@ -500,7 +499,7 @@ module.exports = function defineInertiaHook(sails) {
 
     /**
      * Get the current flash data from the session
-     * @returns {Object} - The flash data object
+     * @returns {InertiaFlash} - The flash data object
      */
     getFlash() {
       const req = requestContext.getRequest()
@@ -511,7 +510,7 @@ module.exports = function defineInertiaHook(sails) {
      * Consume and clear flash data from the session.
      * Called internally by build-page-object after adding to response.
      * @param {Request} req - The request object
-     * @returns {InertiaProps} - The flash data that was consumed
+     * @returns {InertiaFlash} - The flash data that was consumed
      */
     consumeFlash(req) {
       const flash = req?.session?._inertiaFlash || {}

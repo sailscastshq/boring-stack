@@ -671,251 +671,70 @@ export function useToast() {
 
 ## Integration with Inertia.js Flash Messages
 
-In a Sails.js + Inertia application, the server sets flash messages via `sails.inertia.flash('success', 'Profile updated!')`. These arrive on the client as `usePage().props.flash`. The goal is to convert server flash messages into toasts automatically.
-
-### Server-Side (Sails.js Action)
-
-```js
-// api/controllers/setting/update-profile.js
-module.exports = {
-  exits: {
-    success: { responseType: 'redirect' }
-  },
-  fn: async function ({ fullName, email }) {
-    await User.updateOne({ id: this.req.me.id }).set({ fullName, email })
-    sails.inertia.flash('success', 'Profile updated successfully!')
-    return '/settings'
-  }
-}
-```
-
-### React
-
-```jsx
-// assets/js/hooks/useFlashToast.js
-import { useEffect, useRef } from 'react'
-import { usePage } from '@inertiajs/react'
-import { useToast } from '~/hooks/useToast'
-
-export function useFlashToast() {
-  const { flash } = usePage().props
-  const toast = useToast()
-  const processedRef = useRef(null)
-
-  useEffect(() => {
-    if (!flash) return
-
-    // Serialize flash to detect changes and avoid duplicates
-    const flashKey = JSON.stringify(flash)
-    if (flashKey === processedRef.current) return
-    processedRef.current = flashKey
-
-    for (const [type, message] of Object.entries(flash)) {
-      if (!message) continue
-      const toastType =
-        type === 'success'
-          ? 'success'
-          : type === 'error'
-          ? 'error'
-          : type === 'warning'
-          ? 'warning'
-          : 'info'
-      toast[toastType](
-        typeof message === 'string'
-          ? message
-          : message.detail || message.summary
-      )
-    }
-  }, [flash])
-}
-```
-
-**Mount it in your layout** so it runs on every page:
-
-```jsx
-// assets/js/layouts/AppLayout.jsx
-import { ToastProvider } from '~/contexts/ToastContext'
-import { ToastContainer } from '~/components/ToastContainer'
-import { useFlashToast } from '~/hooks/useFlashToast'
-
-function InnerLayout({ children }) {
-  useFlashToast()
-  return <>{children}</>
-}
-
-export default function AppLayout({ children }) {
-  return (
-    <ToastProvider>
-      <InnerLayout>{children}</InnerLayout>
-      <ToastContainer />
-    </ToastProvider>
-  )
-}
-```
-
-### Vue
+With inertia-sails 1.7.0, server flash messages are native one-time events,
+not ordinary reactive page props. The same server action signatures still work:
 
 ```js
-// assets/js/composables/useFlashToast.js
-import { watch, ref } from 'vue'
-import { usePage } from '@inertiajs/vue3'
-import { useToast } from '~/composables/useToast'
-
-export function useFlashToast() {
-  const page = usePage()
-  const toast = useToast()
-  const lastFlashKey = ref(null)
-
-  watch(
-    () => page.props.flash,
-    (flash) => {
-      if (!flash) return
-
-      const flashKey = JSON.stringify(flash)
-      if (flashKey === lastFlashKey.value) return
-      lastFlashKey.value = flashKey
-
-      for (const [type, message] of Object.entries(flash)) {
-        if (!message) continue
-        const toastType =
-          type === 'success'
-            ? 'success'
-            : type === 'error'
-            ? 'error'
-            : type === 'warning'
-            ? 'warning'
-            : 'info'
-        toast[toastType](
-          typeof message === 'string'
-            ? message
-            : message.detail || message.summary
-        )
-      }
-    },
-    { deep: true, immediate: true }
-  )
-}
-```
-
-**Mount it in your layout:**
-
-```vue
-<!-- assets/js/layouts/AppLayout.vue -->
-<script setup>
-import ToastContainer from '~/components/ToastContainer.vue'
-import { useFlashToast } from '~/composables/useFlashToast'
-
-useFlashToast()
-</script>
-
-<template>
-  <slot />
-  <ToastContainer />
-</template>
-```
-
-### Svelte
-
-```js
-// assets/js/stores/useFlashToast.js
-import { page } from '@inertiajs/svelte'
-import { addToast } from '~/stores/toastStore'
-import { get } from 'svelte/store'
-
-let lastFlashKey = null
-
-export function useFlashToast() {
-  // Subscribe to page store changes
-  const unsubscribe = page.subscribe(($page) => {
-    const flash = $page.props.flash
-    if (!flash) return
-
-    const flashKey = JSON.stringify(flash)
-    if (flashKey === lastFlashKey) return
-    lastFlashKey = flashKey
-
-    for (const [type, message] of Object.entries(flash)) {
-      if (!message) continue
-      const toastType =
-        type === 'success'
-          ? 'success'
-          : type === 'error'
-          ? 'error'
-          : type === 'warning'
-          ? 'warning'
-          : 'info'
-      addToast({
-        message:
-          typeof message === 'string'
-            ? message
-            : message.detail || message.summary,
-        type: toastType
-      })
-    }
-  })
-
-  return unsubscribe
-}
-```
-
-**Mount it in your layout:**
-
-```svelte
-<!-- assets/js/layouts/AppLayout.svelte -->
-<script>
-  import ToastContainer from '~/components/ToastContainer.svelte'
-  import { useFlashToast } from '~/stores/useFlashToast'
-  import { onDestroy } from 'svelte'
-
-  let { children } = $props()
-
-  const unsubscribe = useFlashToast()
-  onDestroy(unsubscribe)
-</script>
-
-{@render children()}
-<ToastContainer />
-```
-
-## Wiring Up: Putting It All Together
-
-The toast system has three layers that must be connected correctly:
-
-```
-App Root
-  └── ToastProvider (React) / module-level ref (Vue) / writable store (Svelte)
-        └── Layout
-              ├── useFlashToast()     ← converts server flash → toast
-              ├── Page components     ← call useToast() for client-side toasts
-              └── ToastContainer      ← renders the visual stack
-```
-
-For React, the `ToastProvider` must wrap everything, including the Inertia page. Place it in your root layout:
-
-```jsx
-// assets/js/app.jsx
-import { createInertiaApp } from '@inertiajs/react'
-import { createRoot } from 'react-dom/client'
-import { ToastProvider } from '~/contexts/ToastContext'
-import { ToastContainer } from '~/components/ToastContainer'
-
-createInertiaApp({
-  resolve: (name) => {
-    const pages = import.meta.glob('./pages/**/*.jsx', { eager: true })
-    return pages[`./pages/${name}.jsx`]
-  },
-  setup({ el, App, props }) {
-    createRoot(el).render(
-      <ToastProvider>
-        <App {...props} />
-        <ToastContainer />
-      </ToastProvider>
-    )
-  }
+sails.inertia.flash('success', 'Profile updated!')
+sails.inertia.flash('error', 'Please try again.')
+sails.inertia.flash('toast', {
+  type: 'success',
+  title: 'Profile',
+  message: 'Profile updated!'
 })
 ```
 
-For Vue and Svelte, the module-level store is automatically shared across all components. Just add `<ToastContainer />` to your layout and call `useFlashToast()` in the layout's setup.
+The structured payload is optional. The application decides how to map
+`type`, `title`, `message`, duration and arbitrary custom data to its own toast
+system. Never deduplicate by message text.
+
+### Subscribe once before mounting
+
+```js
+// assets/js/app.js — select the matching framework adapter.
+import { router } from '@inertiajs/vue3'
+import { showFlash } from './components/ui/toast/flash.js'
+
+router.on('flash', ({ detail: { flash } }) => showFlash(flash))
+```
+
+The listener must be registered before creating the Inertia app so it receives
+initial HTML flash too. Keep it out of the server-side rendering entry. React
+can use an application-level queue or an external store that survives page
+swaps; Vue and Svelte can use their module-level reactive stores. Use a single
+persistent toast viewport. If a React provider only exists after mount,
+retain pending events in the queue until it subscribes rather than registering
+a second listener in a page component.
+
+The application's `showFlash` function can map the existing simple keys and
+structured toast data. For example, using a module-level app-owned
+`enqueueToast` that accepts a title, message and type:
+
+```js
+// enqueueToast is the app's module-level queue API.
+import { enqueueToast } from './toast-queue'
+
+export function showFlash(flash) {
+  for (const type of ['success', 'error', 'warning', 'info']) {
+    for (const message of [].concat(flash[type] || [])) {
+      enqueueToast({ type, message })
+    }
+  }
+
+  if (flash.toast) {
+    const { type, title, message } = flash.toast
+    const severity = ['success', 'error', 'warning', 'info'].includes(type)
+      ? type
+      : 'info'
+    enqueueToast({ type: severity, title, message })
+  }
+}
+```
+
+On upgrade from an older adapter, remove legacy `props.flash` watchers instead
+of running both transports. Independent successful actions can legitimately
+produce identical messages. Existing local client-side toast calls remain
+unchanged.
 
 ## Common Mistakes
 
@@ -923,7 +742,7 @@ For Vue and Svelte, the module-level store is automatically shared across all co
 
 2. **Not pausing auto-dismiss on hover** — Users hover over toasts to read them. If the toast disappears while they are reading, they miss information. Track the remaining time, pause on `mouseenter`, and resume on `mouseleave`.
 
-3. **Showing duplicate toasts for the same flash message** — Inertia may re-render with the same `flash` props on navigation. Without deduplication, the same "Profile updated!" toast appears multiple times. Track the last processed flash (via `JSON.stringify`) and skip if unchanged.
+3. **Replaying flash on navigation** — Subscribe once to Inertia's native flash event rather than watching ordinary page props. Do not deduplicate by text: distinct successful actions can emit identical messages.
 
 4. **Too many toasts stacking** — Without a maximum, rapid actions (e.g., bulk delete) can produce dozens of toasts that cover the entire screen. Set a max (5 is a good default) and remove the oldest when exceeded.
 
