@@ -187,7 +187,7 @@ const form = useForm({
 ```vue
 <script setup>
 import { usePage } from '@inertiajs/vue3'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 
 const page = usePage()
 
@@ -198,13 +198,8 @@ const currentUrl = page.url
 // Computed derived values
 const isAdmin = computed(() => page.props.loggedInUser?.role === 'admin')
 
-// Watch for changes
-watch(
-  () => page.props.flash,
-  (flash) => {
-    if (flash?.success) showToast(flash.success)
-  }
-)
+// Keep native flash notifications separate from reactive page props.
+// Register the router's flash event once in the client app entry.
 </script>
 
 <template>

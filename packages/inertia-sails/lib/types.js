@@ -6,6 +6,7 @@
  * response, and hook objects are extended by applications and other hooks.
  *
  * @typedef {Record<string, any>} InertiaProps
+ * @typedef {Record<string, any>} InertiaFlash - Application-defined native flash data
  *
  * @typedef {Object} SailsLike
  * @property {Record<string, any>} config

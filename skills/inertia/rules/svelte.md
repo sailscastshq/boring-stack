@@ -193,7 +193,6 @@ Svelte uses the `page` store (not a `usePage()` function):
 
   // Access via $page (auto-subscription)
   $: loggedInUser = $page.props.loggedInUser
-  $: flash = $page.props.flash
   $: currentUrl = $page.url
 </script>
 
@@ -201,10 +200,6 @@ Svelte uses the `page` store (not a `usePage()` function):
   <span>{loggedInUser.fullName}</span>
 {:else}
   <a href="/login">Login</a>
-{/if}
-
-{#if flash?.success}
-  <div class="text-green-600">{flash.success}</div>
 {/if}
 ```
 

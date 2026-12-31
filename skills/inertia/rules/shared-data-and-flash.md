@@ -142,95 +142,47 @@ module.exports = {
 
 ## Flash Messages
 
-Flash messages are one-time props that persist across a single redirect. They're automatically cleared after being sent to the client.
+Flash messages are one-time data stored in the session until the next rendered
+Inertia page. With inertia-sails 1.7.0, native flash is top-level `page.flash`
+and excluded from client history; no config setting is required. Flash is
+session-scoped and best-effort: writes shallow-merge by key until the next
+rendered page consumes them. Same-key writes replace the pending value, and
+network loss or concurrent same-session requests can affect delivery.
 
 ### Setting Flash Messages (Server)
 
 ```js
-// Single flash message
 sails.inertia.flash('success', 'Profile updated successfully!')
 sails.inertia.flash('error', 'Something went wrong.')
-sails.inertia.flash('info', 'Please check your email to confirm.')
-
-// Also works with Sails' built-in flash
-this.req.flash('success', 'Team created!')
+sails.inertia.flash('toast', {
+  type: 'success',
+  title: 'Team',
+  message: 'Team created!'
+})
+sails.inertia.flash({ field: 'email', message: 'Please check your email.' })
 ```
 
 ### Accessing Flash Messages (Client)
 
-Flash messages are available in `usePage().props.flash`:
+Register exactly one listener in the client bootstrap before creating the
+Inertia app. This receives both initial page flash and subsequent navigation
+flash without replaying it from history or partial prop merges.
 
-```jsx
-// React
-import { usePage } from '@inertiajs/react'
+```js
+// assets/js/app.js
+import { router } from '@inertiajs/vue3'
+import { showFlash } from './components/ui/toast/flash.js'
 
-const { flash } = usePage().props
-
-// flash.success -- "Profile updated successfully!"
-// flash.error -- "Something went wrong."
+router.on('flash', ({ detail: { flash } }) => showFlash(flash))
 ```
 
-### The useFlashToast Pattern
-
-The Boring Stack templates include a `useFlashToast` hook that converts flash messages into toast notifications:
-
-```jsx
-// React -- assets/js/hooks/useFlashToast.js
-import { useEffect } from 'react'
-import { usePage } from '@inertiajs/react'
-
-export function useFlashToast(toastRef) {
-  const { flash } = usePage().props
-
-  useEffect(() => {
-    if (!toastRef.current) return
-
-    for (const [severity, message] of Object.entries(flash || {})) {
-      if (!message) continue
-      toastRef.current.show({
-        severity: severity === 'success' ? 'success' : severity === 'error' ? 'error' : 'info',
-        summary: severity.charAt(0).toUpperCase() + severity.slice(1),
-        detail: typeof message === 'string' ? message : message.detail,
-        life: 4000
-      })
-    }
-  }, [flash])
-}
-
-// Usage in a layout:
-const toast = useRef(null)
-useFlashToast(toast)
-// ...
-<Toast ref={toast} />
-```
-
-```vue
-<!-- Vue -- assets/js/composables/useFlashToast.js -->
-<script setup>
-import { watch } from 'vue'
-import { usePage } from '@inertiajs/vue3'
-import { useToast } from 'primevue/usetoast'
-
-const page = usePage()
-const toast = useToast()
-
-watch(
-  () => page.props.flash,
-  (flash) => {
-    for (const [severity, message] of Object.entries(flash || {})) {
-      if (!message) continue
-      toast.add({
-        severity,
-        summary: severity.charAt(0).toUpperCase() + severity.slice(1),
-        detail: typeof message === 'string' ? message : message.detail,
-        life: 4000
-      })
-    }
-  },
-  { deep: true, immediate: true }
-)
-</script>
-```
+For React or Svelte, import the router from the corresponding Inertia adapter.
+`showFlash` is application-owned: it maps simple success/error/info keys or an
+optional structured toast to a persistent queue. Keep the listener out of the
+SSR entry, register it before mount and never deduplicate by message text.
+On upgrade from pre-1.7, replace old `props.flash` watchers; do not register both
+consumers. Older clients should stay on their compatible adapter release until
+they can support native flash.
 
 ## Validation Errors as Shared Data
 
